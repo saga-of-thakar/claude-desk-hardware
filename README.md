@@ -11,6 +11,11 @@ Two small ESP32 builds that move an AI agent's status off the screen and onto th
 
 Agents work for minutes, then stop and wait for a person. If you don't notice, the time is lost. If you approve without reading, the control is lost. The light deals with the first problem. The console is my attempt at the second: approval should be quick, but never automatic.
 
+## Limits
+
+- The approve console has not run on real boards yet.
+- The desk light accepts status messages from anyone on the same Wi-Fi. They can only change the light.
+
 ## What I learned
 
 - **Test on the real thing.** Every bug in the desk light showed up only with a finger on the pin.
