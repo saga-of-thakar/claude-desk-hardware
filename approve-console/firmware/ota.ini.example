@@ -1,0 +1,5 @@
+; Copy to ota.ini (git-ignored). Same password as OTA_PASS in include/secrets.h.
+[env:console_ota]
+upload_flags = --auth=change-me
+[env:light_ota]
+upload_flags = --auth=change-me

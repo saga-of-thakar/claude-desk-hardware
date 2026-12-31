@@ -1,0 +1,6 @@
+; Copy to ota.ini (git-ignored). Same password as OTA_PASS in include/secrets.h.
+[env:ota]
+extends = env:esp32dev
+upload_protocol = espota
+upload_port = esp32.local
+upload_flags = --auth=change-me

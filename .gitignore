@@ -1,0 +1,6 @@
+secrets.h
+ota.ini
+.pio/
+__pycache__/
+*.pyc
+.DS_Store

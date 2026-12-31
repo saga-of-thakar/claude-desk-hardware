@@ -1,0 +1,11 @@
+{
+  "hooks": {
+    "SessionStart":      [{"hooks": [{"type": "command", "command": "python3 $HOME/claude-desk-hardware/approve-console/hooks/status.py", "async": true}]}],
+    "UserPromptSubmit":  [{"hooks": [{"type": "command", "command": "python3 $HOME/claude-desk-hardware/approve-console/hooks/status.py", "async": true}]}],
+    "PostToolUse":       [{"hooks": [{"type": "command", "command": "python3 $HOME/claude-desk-hardware/approve-console/hooks/status.py", "async": true}]}],
+    "Notification":      [{"hooks": [{"type": "command", "command": "python3 $HOME/claude-desk-hardware/approve-console/hooks/status.py", "async": true}]}],
+    "Stop":              [{"hooks": [{"type": "command", "command": "python3 $HOME/claude-desk-hardware/approve-console/hooks/status.py", "async": true}]}],
+    "SessionEnd":        [{"hooks": [{"type": "command", "command": "python3 $HOME/claude-desk-hardware/approve-console/hooks/status.py", "async": true}]}],
+    "PermissionRequest": [{"hooks": [{"type": "command", "command": "python3 $HOME/claude-desk-hardware/approve-console/hooks/approve.py", "timeout": 60}]}]
+  }
+}
