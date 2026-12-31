@@ -59,21 +59,28 @@ def _short(text: str, n: int) -> str:
     return text if len(text) <= n else text[: n - 3] + "..."
 
 
-def summarize_tool(tool: str, tool_input: dict) -> str:
-    """One readable line for the OLED: what the tool wants to do."""
+# Tools the console may approve: the field it shows, and extra fields that do not change what happens.
+# Everything else goes to the terminal, because the small screen would hide part of the request.
+SHOWABLE = {
+    "Bash": ("command", {"description", "timeout"}),
+    "Read": ("file_path", {"offset", "limit", "pages"}),
+    "WebSearch": ("query", set()),
+}
+
+
+def summarize_tool(tool: str, tool_input: dict) -> str | None:
+    """The whole request as one line for the OLED, or None if the screen cannot show all of it."""
     ti = tool_input or {}
-    if tool == "Bash":
-        return ti.get("command", "")
-    if tool in ("Edit", "Write", "Read", "NotebookEdit", "MultiEdit"):
-        return ti.get("file_path", "") or ti.get("notebook_path", "")
-    if tool in ("WebFetch",):
-        return ti.get("url", "")
-    if tool in ("WebSearch",):
-        return ti.get("query", "")
-    for v in ti.values():
-        if isinstance(v, str) and v:
-            return v
-    return json.dumps(ti)[:200]
+    if tool not in SHOWABLE:
+        return None
+    field, harmless = SHOWABLE[tool]
+    text = ti.get(field)
+    if not isinstance(text, str) or not text.strip() or set(ti) - {field} - harmless:
+        return None
+    text = text.strip()
+    if len(text) > SUMMARY_MAX or not text.isascii() or not text.isprintable():   # new lines, hidden or unusual characters
+        return None
+    return text
 
 
 class Desk:
@@ -174,9 +181,9 @@ class Desk:
     def request_approval(self, ev: dict, wait_s: float = APPROVE_WAIT_S) -> str:
         """Blocks. Returns allow | deny | ask. 'ask' means: let the terminal prompt handle it."""
         tool = ev.get("tool_name", "?")
-        summary = " ".join(str(summarize_tool(tool, ev.get("tool_input", {}))).split())
+        summary = summarize_tool(tool, ev.get("tool_input", {}))
         with self.lock:
-            if not self.console_ready() or len(summary) > SUMMARY_MAX:
+            if summary is None or not self.console_ready():
                 self.counts["fallback"] += 1
                 return "ask"
             aid = next(self.ids)
@@ -338,10 +345,7 @@ def make_handler(desk: Desk, approve_wait: float, token: str):
                 return {}
 
         def _allowed(self, path: str) -> bool:
-            local = self.client_address[0] in ("127.0.0.1", "::1")
-            if local:
-                return True
-            # Anything from the network needs the token: the boards, and hooks on another Mac.
+            # Every caller needs the token, also on this Mac: a web page or another program must not approve anything.
             return bool(token) and secrets.compare_digest(self.headers.get("X-Desk-Token", ""), token)
 
         def do_GET(self):

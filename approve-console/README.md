@@ -2,14 +2,14 @@
 
 A small screen with two buttons for Claude Code. When Claude asks for permission, the request shows on the screen: press A to allow, B to deny. When nothing is waiting, it shows what your sessions and agents are doing. A second board drives an LED ring.
 
-**Status: built and tested in software, not yet run on the real boards.** 17 tests pass and the firmware compiles. The [desk light](../desk-light) is the part that runs on real hardware.
+**Status: built and tested in software, not yet run on the real boards.** 20 tests pass and the firmware compiles. The [desk light](../desk-light) is the part that runs on real hardware.
 
 ## Rules it must not break
 
 - **Never approve by default.** If the bridge is down, the board is offline, nobody is there, or 45 seconds pass, the normal terminal prompt decides.
-- **Never approve what the screen cannot show.** Commands over 96 characters go to the terminal.
+- **Never approve what the screen cannot show.** Only short, one-line shell commands, file reads and web searches can be approved here. Edits, file writes and every other tool go to the terminal.
 - **No accidental second press.** The board ignores the buttons for 700 ms after a new request appears.
-- **Only trusted callers.** Anything from the network needs a token.
+- **Only trusted callers.** Every request needs a token, also from programs on the same Mac.
 
 Wiring: [WIRING.md](WIRING.md)
 
@@ -64,6 +64,6 @@ launchctl load ~/Library/LaunchAgents/in.sagathakar.deskd.plist     # logs: /tmp
 
 ## Build status
 
-- Bridge and hooks: 17 tests pass. Run `python3 -m unittest discover -s tests`.
+- Bridge and hooks: 20 tests pass. Run `python3 -m unittest discover -s tests`.
 - Firmware: `console` and `light` compile.
 - Not yet tested on a real board.

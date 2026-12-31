@@ -15,9 +15,19 @@ import json, os, subprocess, sys, time, urllib.request
 URL = os.environ.get("DESKD_URL", "http://127.0.0.1:8787")
 
 
+def token():
+    if os.environ.get("DESKD_TOKEN"):
+        return os.environ["DESKD_TOKEN"]
+    try:
+        with open(os.path.expanduser("~/.deskd/token")) as f:   # deskd makes it on first start
+            return f.read().strip()
+    except OSError:
+        return ""
+
+
 def call(path, body=None, timeout=5):
     data = None if body is None else json.dumps(body).encode()
-    req = urllib.request.Request(URL + path, data=data, headers={"Content-Type": "application/json", "X-Desk-Token": os.environ.get("DESKD_TOKEN", "")})
+    req = urllib.request.Request(URL + path, data=data, headers={"Content-Type": "application/json", "X-Desk-Token": token()})
     with urllib.request.urlopen(req, timeout=timeout) as r:
         return json.load(r)
 

@@ -13,9 +13,9 @@ class Server:
         self.url = f"http://127.0.0.1:{self.srv.server_address[1]}"
         threading.Thread(target=self.srv.serve_forever, daemon=True).start()
 
-    def call(self, path, body=None):
+    def call(self, path, body=None, token="t0k"):
         data = None if body is None else json.dumps(body).encode()
-        req = urllib.request.Request(self.url + path, data=data, headers={"Content-Type": "application/json"})
+        req = urllib.request.Request(self.url + path, data=data, headers={"Content-Type": "application/json", **({"X-Desk-Token": token} if token else {})})
         try:
             with urllib.request.urlopen(req, timeout=10) as r:
                 return json.load(r)
@@ -23,7 +23,7 @@ class Server:
             return json.load(e)
 
     def hook(self, script, event):
-        env = {**os.environ, "DESKD_URL": self.url, "DESKD_APPROVE_WAIT": "2"}
+        env = {**os.environ, "DESKD_URL": self.url, "DESKD_APPROVE_WAIT": "2", "DESKD_TOKEN": "t0k"}
         p = subprocess.run([sys.executable, str(ROOT / "hooks" / script)], input=json.dumps(event),
                            capture_output=True, text=True, env=env, timeout=15)
         return p.returncode, p.stdout.strip()
@@ -110,6 +110,10 @@ class GuardTests(unittest.TestCase):
         h = H2.__new__(H2); h.client_address = ("10.0.0.2", 1); h.headers = {"X-Desk-Token": ""}
         self.assertFalse(h._allowed("/board/decide"))
 
+    def test_this_mac_needs_the_token_too(self):
+        for path, body in (("/hook/approve", PERM), ("/board/decide", {"id": 1, "decision": "allow"}), ("/status", None)):
+            self.assertEqual(self.s.call(path, body, token=None), {"error": "forbidden"}, path)
+
     def test_idle_prompt_is_not_needs_you(self):
         self.s.call("/hook/status", {"session_id": "a", "hook_event_name": "Stop"})
         self.s.call("/hook/status", {"session_id": "a", "hook_event_name": "Notification", "notification_type": "idle_prompt"})
@@ -176,6 +180,24 @@ class ApprovalTests(unittest.TestCase):
         t = time.time()
         self.assertEqual(self.s.hook("approve.py", long), (0, ""))
         self.assertLess(time.time() - t, 1.5)
+
+    def test_only_fully_shown_requests_reach_the_board(self):
+        ok = lambda tool, **ti: deskd.summarize_tool(tool, ti)
+        self.assertEqual(ok("Bash", command="git push", description="Push"), "git push")
+        self.assertEqual(ok("Read", file_path="/a", limit=5), "/a")
+        self.assertIsNone(ok("Edit", file_path="/a", old_string="x", new_string="y"))
+        self.assertIsNone(ok("Write", file_path="/a", content="x"))
+        self.assertIsNone(ok("WebFetch", url="https://a.b", prompt="x"))
+        self.assertIsNone(ok("mcp__mail__send", to="a", body="b"))
+        self.assertIsNone(ok("Bash", command="ls", dangerouslyDisableSandbox=True))
+        self.assertIsNone(ok("Bash", command="echo ok # safe\nrm -rf x"))
+        self.assertIsNone(ok("Bash", command="echo \u202e hidden"))
+
+    def test_edit_goes_to_terminal(self):
+        self.s.call("/board/console?present=1")
+        ev = dict(PERM, tool_name="Edit", tool_input={"file_path": "/a", "old_string": "x", "new_string": "y"})
+        self.assertEqual(self.s.hook("approve.py", ev), (0, ""))
+        self.assertEqual(self.s.desk.counts["fallback"], 1)
 
     def test_stale_decision_rejected(self):
         self.assertFalse(self.s.call("/board/decide", {"id": 99, "decision": "allow"})["ok"])
